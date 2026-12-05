@@ -1913,6 +1913,7 @@ extern u8 WAZA_LevelUp[];
 extern "C" { unsigned char xdExpLevelLimit = 100; }
 extern "C" int PortXD_ExpAllOn(void);
 extern "C" unsigned PortXD_ExpAllBench(unsigned base, int metCount);
+extern "C" int PortXD_ScaledExpOn(void);
 #define EXP_MET_DIV(n) ((n) != 0 ? (n) : 1)
 #define EXP_GATE_ALL || PortXD_ExpAllOn()
 #else
@@ -2002,7 +2003,7 @@ void WS_GET_EXP(void) {
                                 if ((u16)fightOutPokemonCheckMeetEnemyFightPokemon(target, fp) == 1) {
                                     exp = expMet;
 #ifndef __MWERKS__
-                                    if (PortXD_IsXG()) {
+                                    if (PortXD_IsXG() || PortXD_ScaledExpOn()) {
                                         s32 ownLv = figthPokemonGetLevel(fp);
                                         s32 enemyLv = figthOutPokemonGetLevel(target);
                                         s32 sum = ownLv + enemyLv;

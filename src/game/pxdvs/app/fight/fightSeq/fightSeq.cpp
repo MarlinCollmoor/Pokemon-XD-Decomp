@@ -2215,6 +2215,7 @@ u8 fightSeqTokuseiTenkiyaAct(FightOutPokemon* p) {
 extern "C" {
 #ifndef __MWERKS__
 extern "C" int PortXD_HyperModeAppliesTo(FightOutPokemon* p);
+extern "C" int PortXD_ReverseResidualDiv(void);
 #endif
 s32 fightSeqCheckDarkPokemonJoutaiHyperAct(FightOutPokemon* p, u8 mode) {
     u8 fightType = fightFloor_GetFightType(0);
@@ -3040,7 +3041,11 @@ static s32 _fightSeqSideJoutaiCheckSub(void* arg, u16 id, void* userData) {
     SIDE_END
     SIDE_BEGIN
     if (fightOutPokemonIsJoutaiDataId(p, 0x3E) == 1) {
-        s32 damage = fightOutPokemonMaxHpWaruValue(p, XG(0x10, 8));
+#ifndef __MWERKS__
+        s32 damage = fightOutPokemonMaxHpWaruValue(p, XG(PortXD_ReverseResidualDiv(), 8));
+#else
+        s32 damage = fightOutPokemonMaxHpWaruValue(p, 0x10);
+#endif
         damage = (HSD_Rand() % 3) + damage;
         damage = damage - 1;
         if (damage <= 0) {
