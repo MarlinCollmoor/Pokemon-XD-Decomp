@@ -287,6 +287,9 @@ extern "C" {
 extern "C" {
 void (*PortXD_SaveBegin)(void) = 0;
 void (*PortXD_SaveEnd)(void) = 0;
+/* Set by the port: the save count the game should go on from when the card's newest save has count cardCount and the
+   game remembers gameCount (see _memcardExamineHeader). */
+s32 (*PortXD_SaveCountCatchUp)(s32 cardCount, s32 gameCount) = 0;
 }
 static u8 pcSaveActive = 0;
 #endif
@@ -1426,6 +1429,13 @@ static s32 _memcardExamineHeader()
     case 4:
     case 6:
     case 8:
+#ifndef __MWERKS__
+        /* PC port: a save state brings back the save count the game had then. When the card has a newer save since,
+           the check below stopped every save with "the save file is corrupted"; the port may let the count catch up. */
+        if (best != -1 && PortXD_SaveCountCatchUp != 0) {
+            _memcardStatusPtr->f2c = PortXD_SaveCountCatchUp(bestCount, _memcardStatusPtr->f2c);
+        }
+#endif
         if (best != -1 && bestCount <= _memcardStatusPtr->f2c) {
             u8* pack = (u8*)_memcardStatusPtr->buf50 + 0x30000 - 0x8000 + (best << 9);
             u64 myId;
