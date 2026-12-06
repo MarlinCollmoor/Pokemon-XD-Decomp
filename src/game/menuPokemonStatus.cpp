@@ -231,6 +231,19 @@ void windowDrawSprite2(s32, s32, s32, s32, u32, tagWINDOW_WORK*, u32, u32, s32);
 
 s32 _menuPokemonStatusCheckWazaItem(tagWINDOW_WORK*, tagSPRITE_WORK*);
 s32 _menuPokemonStatusCheckWazaItem(tagWINDOW_WORK*, tagSPRITE_WORK*);
+
+#ifndef __MWERKS__
+// PC port: an extra fifth page (IVs and EVs) drawn by the port. State 10 is that page, state 11 is editing on it;
+// while editing, the port gets the keys.
+extern "C" int PortXD_SummaryExtraPages(void);
+extern "C" int PortXD_SummaryIvEvEdit(Pokemon* pokemon, u8 flags);
+extern "C" int PortXD_SummaryIvEvKeys(Pokemon* pokemon, u32 repeat, u32 trg);
+extern "C" void PortXD_SummaryIvEvFrame(Pokemon* pokemon, u8 flags, s32 page, s32 editing, u8 alpha);
+#define SUMMARY_LAST_PAGE (3 + PortXD_SummaryExtraPages())
+#else
+#define SUMMARY_LAST_PAGE 3
+#endif
+
 static MenuStatus _menuStatus;
 static MENU_MODEL _menuModel;
 
@@ -359,6 +372,9 @@ s32 menuPokemonStatus(void) {
 
 extern "C" {
 void menuPokemonStatusClose(void) {
+#ifndef __MWERKS__
+    PortXD_SummaryIvEvFrame(0, 0, -1, 0, 0);
+#endif
     if ((_menuStatus.flags & 1) && !(_menuStatus.flags & 8)) {
         fadeCheck(1);
         fadeSet(3, 0.5f);
@@ -556,6 +572,9 @@ bool menuPokemonStatusCtrl(tagWINDOW_WORK* win) {
     case 2:
         _menuPokemonStatusChangeSubMenu(win->cursor);
         menuDrawReliveUpdate();
+#ifndef __MWERKS__
+        PortXD_SummaryIvEvFrame(_menuStatus.pokemon, _menuStatus.flags, win->cursor.pos, _menuStatus.state == 11, win->alpha);
+#endif
         break;
     }
     return 0;
@@ -580,6 +599,14 @@ void menuPokemonStatusCursor(tagWINDOW_WORK* win) {
     case 0:
     case 9:
         break;
+#ifndef __MWERKS__
+    case 11:
+        if (!PortXD_SummaryIvEvKeys(st->pokemon, key, windowGetKeyTrg())) {
+            st->state = 10;
+        }
+        break;
+    case 10:
+#endif
     case 1:
     case 2:
     case 5:
@@ -591,8 +618,8 @@ void menuPokemonStatusCursor(tagWINDOW_WORK* win) {
         } else if (keys & 4) {
             pos--;
         }
-        if (pos > 3) {
-            pos = 3;
+        if (pos > SUMMARY_LAST_PAGE) {
+            pos = SUMMARY_LAST_PAGE;
         }
         if (pos < 0) {
             pos = 0;
@@ -611,6 +638,11 @@ void menuPokemonStatusCursor(tagWINDOW_WORK* win) {
         case 3:
             st->state = 5;
             break;
+#ifndef __MWERKS__
+        case 4:
+            st->state = 10;
+            break;
+#endif
         }
         if ((u16)keys & 1) {
             dir = 1;
@@ -834,12 +866,25 @@ void menuPokemonStatusButton(tagWINDOW_WORK* win) {
                 st->result = st->cursor;
             }
             break;
+#ifndef __MWERKS__
+        case 10:
+            if (PortXD_SummaryIvEvEdit(st->pokemon, st->flags)) {
+                st->state = 11;
+                GSsndPlayNow(0x11);
+            } else {
+                GSsndPlayNow(0x13);
+            }
+            break;
+#endif
         }
     } else if (keys & 0x20) {
         switch (_menuStatus.state) {
         case 0:
         case 9:
             break;
+#ifndef __MWERKS__
+        case 10:
+#endif
         case 1:
         case 2:
         case 5:

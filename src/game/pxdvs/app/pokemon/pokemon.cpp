@@ -787,6 +787,12 @@ static void _pokemonSetLevelBasisStatus(Pokemon*, u8);
 static u16 _pokemonGetLevelOneStatus(Pokemon*, u8, u16, u16, u16, u16, s32);
 static u8 _pokemonGetNowExpToLevel(Pokemon*);
 static u32 _pokemonGetLevelToExp(u8, u8);
+#ifndef __MWERKS__
+// PC port: IVs and EVs changed on the summary's IV/EV page only count from the next level-up on. Until then the
+// port hands the stat sum and Hidden Power the values the stats are still built on.
+extern "C" void PortXD_IvEvStatValues(Pokemon* pokemon, u16 rndKind, u16* rnd, u16* effort);
+extern "C" void PortXD_IvEvHiddenPowerIvs(Pokemon* pokemon, u8* ivs);
+#endif
 static int _pokemonCheckRare(u32, u32);
 static int _pokemonCheckRare(u32 a, u32 b)
 {
@@ -863,6 +869,9 @@ static u16 _pokemonGetLevelOneStatus(Pokemon* pokemon, u8 level, u16 kind, u16 b
     basis = pokemonGetStatus(0, basis, basisKind, 0);
     rnd = pokemonGetStatus(pokemon, 0, rndKind, 0);
     u16 effort = pokemonGetStatus(pokemon, 0, effortKind, 0);
+#ifndef __MWERKS__
+    PortXD_IvEvStatValues(pokemon, rndKind, &rnd, &effort);
+#endif
     u32 value = pokemonCreateBasisStatus(basis, rnd, effort, level, add);
     value = pokemonAdjustValueBySeikaku(seikaku, kind, value);
     pokemonSetStatus(pokemon, 0, kind, 0, value);
@@ -3494,6 +3503,18 @@ void pokemonGetMezamerupower(Pokemon* pokemon, u16* power, u16* zokusei)
     u8 powerBits;
     u16 type;
     u16 pow;
+#ifndef __MWERKS__
+    {
+        u8 ivs[6] = { hp, atk, def, spa, spd, spe };
+        PortXD_IvEvHiddenPowerIvs(pokemon, ivs);
+        hp = ivs[0];
+        atk = ivs[1];
+        def = ivs[2];
+        spa = ivs[3];
+        spd = ivs[4];
+        spe = ivs[5];
+    }
+#endif
 
     typeBits = (hp & 1) | ((atk & 1) << 1) | ((def & 1) << 2) | ((spe & 1) << 3) | ((spa & 1) << 4) | ((spd & 1) << 5);
     powerBits = ((hp >> 1) & 1) | (atk & 2) | ((def & 2) << 1) | ((spe & 2) << 2) | ((spa & 2) << 3) | ((spd & 2) << 4);
